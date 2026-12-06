@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CURRENT_CONSENT_VERSION } from "@/domain/consent";
@@ -12,10 +12,12 @@ import { WEB_POLICY_CHANGES, WEB_POLICY_EFFECTIVE_DATE, webPolicySections } from
 // 코드가 원본이다 — 문구를 바꾸면 이 테스트가 실패하므로 검토 문서도 같이 고친다(검토받지 않은 문구가 나가지 않게).
 // CI에서는 건너뛴다: 검토 문서(md)는 소유자 컴퓨터에만 최신본을 두고 커밋·푸시하지 않는다(2026-09-30 결정). 저장소의 사본은
 // 옛 판이라 CI에서는 문구를 고칠 때마다 실패한다 — 이 대조는 최신 문서가 있는 소유자 컴퓨터에서 돌린다.
-const ON_CI = !!process.env.CI;
-const DOC = ON_CI ? "" : readFileSync(fileURLToPath(new URL("../../../docs/dev/privacy/CONSENT_AND_POLICY_DRAFT.md", import.meta.url)), "utf8");
+// 문서가 없는 복제본(docs/는 저장소에 없다 — 새로 받은 개발자 컴퓨터)에서도 건너뛴다. 전에는 모듈을 읽을 때 파일이 없어 실패했다.
+const DOC_PATH = fileURLToPath(new URL("../../../docs/dev/privacy/CONSENT_AND_POLICY_DRAFT.md", import.meta.url));
+const SKIP = !!process.env.CI || !existsSync(DOC_PATH);
+const DOC = SKIP ? "" : readFileSync(DOC_PATH, "utf8");
 
-describe.skipIf(ON_CI)("검토 문서가 코드 문구와 같다", () => {
+describe.skipIf(SKIP)("검토 문서가 코드 문구와 같다", () => {
   it("동의 판", () => {
     expect(DOC).toContain(CURRENT_CONSENT_VERSION);
   });
